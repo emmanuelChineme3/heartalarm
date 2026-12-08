@@ -57,6 +57,8 @@
   --primary: oklch(0.66 0.24 12);
   --primary-foreground: oklch(0.99 0.01 20);
   --primary-glow: oklch(0.74 0.22 0);
+  --neon-violet: oklch(0.63 0.26 302);
+  --neon-cyan: oklch(0.78 0.15 205);
 
   --secondary: oklch(0.22 0.05 12);
   --secondary-foreground: oklch(0.98 0.01 20);
@@ -127,4 +129,25 @@
 }
 .border-anim {
   animation: borderShift 6s ease-in-out infinite;
+}
+
+.bottom-nav-link[aria-current="page"] {
+  color: var(--primary);
+}
+
+.bottom-nav-link[aria-current="page"]::after {
+  position: absolute;
+  bottom: 0.1rem;
+  left: 50%;
+  width: 58%;
+  height: 0.2rem;
+  border-radius: 999px;
+  background: var(--primary);
+  box-shadow: 0 0 0.75rem var(--primary-glow);
+  content: "";
+  transform: translateX(-50%);
+}
+
+.bottom-nav-link[aria-current="page"] svg {
+  filter: drop-shadow(0 0 0.5rem var(--primary-glow));
 }

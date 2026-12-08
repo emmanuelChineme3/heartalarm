@@ -1,0 +1,151 @@
+import { useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { toast } from "sonner";
+import {
+  ArrowRight,
+  BellRing,
+  Heart,
+  HeartPulse,
+  House,
+  Share2,
+  UsersRound,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { createRingLink } from "@/lib/ifriend/ringFriends";
+import { DAILY_RING_LIMIT, useRingsLeft } from "@/lib/ifriend/rings";
+
+const ringCategories = [
+  { id: "love", label: "Love", icon: Heart, color: "text-primary" },
+  { id: "friend", label: "Friend", icon: UsersRound, color: "text-neon-cyan" },
+  { id: "family", label: "Family", icon: House, color: "text-neon-violet" },
+] as const;
+
+export function HomeHighlights() {
+  const { ringsLeft } = useRingsLeft();
+  const [selectedCategory, setSelectedCategory] = useState<string>(ringCategories[0].id);
+  const [sharing, setSharing] = useState(false);
+
+  async function shareHeartlink() {
+    if (sharing) return;
+    setSharing(true);
+    try {
+      const link = await createRingLink(
+        "",
+        "Join Heart Alarm and ring me back 💗",
+      );
+      if (!link) throw new Error("We couldn't create your Heartlink right now.");
+
+      const text =
+        "See who truly loves you! Share your Heartlink and let your friends ring you 💕";
+      if (typeof navigator.share === "function") {
+        try {
+          await navigator.share({
+            title: "Share Your Heartlink on Stories",
+            text,
+            url: link,
+          });
+          toast.success("Heartlink shared");
+        } catch (error) {
+          if (error instanceof DOMException && error.name === "AbortError") return;
+          if (!navigator.clipboard?.writeText) throw error;
+          await navigator.clipboard.writeText(`${text} ${link}`);
+          toast.success("Heartlink copied to your clipboard");
+        }
+      } else {
+        if (!navigator.clipboard?.writeText) {
+          throw new Error("Sharing isn't available on this device.");
+        }
+        await navigator.clipboard.writeText(`${text} ${link}`);
+        toast.success("Heartlink copied to your clipboard");
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't share your Heartlink");
+    } finally {
+      setSharing(false);
+    }
+  }
+
+  return (
+    <section className="space-y-4" aria-label="Heart Alarm actions">
+      <article className="relative isolate overflow-hidden rounded-2xl border border-primary/70 bg-gradient-to-br from-primary/25 via-neon-violet/20 to-card p-4 shadow-glow sm:p-5">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-tr from-primary/15 via-transparent to-neon-violet/20"
+        />
+        <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-full brand-gradient text-primary-foreground shadow-glow">
+          <HeartPulse className="h-7 w-7 heart-pulse" />
+        </div>
+        <div className="text-center">
+          <h1 className="text-xl font-extrabold leading-tight sm:text-2xl">
+            Share Your <span className="brand-text">Heartlink on Stories</span>
+          </h1>
+          <p className="mt-1 text-base font-bold text-foreground sm:text-lg">
+            See who truly loves you! 💕
+          </p>
+          <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-foreground/90">
+            Post your Heartlink on your WhatsApp, Snapchat, Instagram or other social media
+            stories and let your friends ring you!
+          </p>
+        </div>
+        <Button
+          type="button"
+          size="lg"
+          disabled={sharing}
+          onClick={shareHeartlink}
+          className="mt-4 h-auto min-h-12 w-full whitespace-normal rounded-full brand-gradient px-4 py-3 text-sm font-extrabold text-primary-foreground shadow-glow hover:opacity-95 sm:text-base"
+        >
+          <Share2 className="h-5 w-5 shrink-0" />
+          <span>{sharing ? "Preparing your Heartlink…" : "Share Your Heartlink on Stories"}</span>
+          {!sharing && <ArrowRight className="h-5 w-5 shrink-0" />}
+        </Button>
+      </article>
+
+      <article className="relative overflow-hidden rounded-2xl border border-neon-violet/70 bg-gradient-to-br from-primary/20 via-neon-violet/25 to-card p-4 shadow-glow sm:p-5">
+        <div className="flex flex-wrap items-center justify-center gap-2 text-center">
+          <Heart className="h-7 w-7 fill-primary text-primary heart-pulse" />
+          <h2 className="text-xl font-extrabold brand-text sm:text-2xl">Ring Who You Love</h2>
+        </div>
+        <p className="mt-1 text-center text-sm text-foreground/90 sm:text-base">
+          Use your 3 daily rings to ring someone special.
+        </p>
+        <p className="mt-2 text-center text-xs font-semibold text-primary">
+          {ringsLeft} of {DAILY_RING_LIMIT} rings left today
+        </p>
+
+        <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="Choose who to ring">
+          {ringCategories.map(({ id, label, icon: Icon, color }) => {
+            const selected = selectedCategory === id;
+            return (
+              <Button
+                key={id}
+                type="button"
+                variant="outline"
+                aria-pressed={selected}
+                onClick={() => setSelectedCategory(id)}
+                className={`h-auto min-h-20 min-w-0 flex-col gap-1 rounded-xl border-border bg-background/35 px-2 py-2 text-foreground hover:bg-primary/10 ${
+                  selected ? "border-primary bg-primary/10 shadow-glow" : ""
+                }`}
+              >
+                <Icon className={`h-7 w-7 ${color}`} />
+                <span className="text-xs font-bold sm:text-sm">{label}</span>
+              </Button>
+            );
+          })}
+        </div>
+
+        <Button
+          asChild
+          size="lg"
+          disabled={ringsLeft <= 0}
+          className="mt-3 h-auto min-h-12 w-full rounded-full brand-gradient px-4 py-3 text-base font-extrabold text-primary-foreground shadow-glow hover:opacity-95"
+        >
+          <Link to="/ring" aria-label="Ring someone from your contacts">
+            <BellRing className="h-5 w-5" />
+            <span>+ Ring Someone</span>
+            <ArrowRight className="h-5 w-5" />
+          </Link>
+        </Button>
+      </article>
+    </section>
+  );
+}

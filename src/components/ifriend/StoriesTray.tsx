@@ -69,12 +69,13 @@ export function StoriesTray({ currentUserId }: { currentUserId: string }) {
     <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
       <Link
         to="/stories/new"
-        className="flex w-16 shrink-0 flex-col items-center gap-1"
+        className="flex w-20 shrink-0 flex-col items-center gap-1"
+        aria-label="Create your story"
       >
-        <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-dashed border-primary text-primary">
-          <Plus className="h-6 w-6" />
+        <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-dashed border-primary text-primary shadow-glow transition-transform hover:scale-105">
+          <Plus className="h-8 w-8" />
         </div>
-        <span className="text-[10px] text-muted-foreground">Your story</span>
+        <span className="w-20 truncate text-center text-xs text-muted-foreground">Your story</span>
       </Link>
       {bubbles.map((s) => (
         <Link

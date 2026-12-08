@@ -171,6 +171,7 @@ function RingAFriend() {
         return;
       }
       await refreshRings();
+      toast.success("❤️ Ring sent!");
       setSentTo(c.displayName ?? c.name);
       return;
     }

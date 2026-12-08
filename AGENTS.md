@@ -1,1 +1,2 @@
 - Monetization: Adscod fully removed (no ad code, no placements); site carries an Adstuff verification meta tag (adstuff-verify-tag in src/routes/__root.tsx head). AdMob was fully removed — do not re-add Google ad SDKs or native ad bridges.
+- Keep authenticated home highlights isolated from the feed query so sharing/ring actions can evolve without changing feed behavior.

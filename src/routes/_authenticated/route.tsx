@@ -380,12 +380,12 @@ function AuthedLayout() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl px-4 pb-40 pt-4">
+      <main className="mx-auto max-w-2xl px-4 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-4">
         <Outlet />
       </main>
 
-      <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-border bg-background/95 backdrop-blur">
-        <div className="mx-auto flex max-w-2xl items-center justify-around px-1 py-2">
+      <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-primary/40 bg-background/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 backdrop-blur">
+        <div className="mx-auto flex max-w-2xl items-center justify-around px-1 py-1">
           <NavItem to="/" icon={<Home className="h-5 w-5" />} label="Home" />
           <NavItem to="/search" icon={<Search className="h-5 w-5" />} label="Search" />
           <NavItem to="/upload" icon={<PlusSquare className="h-5 w-5" />} label="Post" />
@@ -462,8 +462,8 @@ function NavItem({
   return (
     <Link
       to={to}
-      className="relative flex flex-1 flex-col items-center gap-0.5 rounded-lg px-1.5 py-1.5 text-muted-foreground transition-colors hover:text-foreground"
-      activeProps={{ className: "text-foreground" }}
+      className="bottom-nav-link relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-lg px-1.5 py-1.5 text-muted-foreground transition-colors hover:text-foreground"
+      activeProps={{ className: "font-bold" }}
     >
       <span className="relative">
         {icon}
