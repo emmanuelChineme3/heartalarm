@@ -35,6 +35,7 @@ export type Database = {
           target_user_ids: string[]
           title: string
         }
+        ComputedFields: never
         Insert: {
           audience?: string
           body: string
@@ -85,6 +86,7 @@ export type Database = {
           post_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           challenge_id: string
           completed_at?: string
@@ -129,6 +131,7 @@ export type Database = {
           starts_at: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description: string
@@ -163,6 +166,7 @@ export type Database = {
           post_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -210,6 +214,7 @@ export type Database = {
           id: string
           token: string
         }
+        ComputedFields: never
         Insert: {
           conversation_id: string
           created_at?: string
@@ -243,6 +248,7 @@ export type Database = {
           last_read_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           conversation_id: string
           joined_at?: string
@@ -284,6 +290,7 @@ export type Database = {
           last_message_at: string
           name: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           code?: string | null
@@ -325,6 +332,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -349,6 +357,7 @@ export type Database = {
           follower_id: string
           following_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           follower_id: string
@@ -390,6 +399,7 @@ export type Database = {
           sender_id: string | null
           virtual_sender_id: string | null
         }
+        ComputedFields: never
         Insert: {
           acknowledged_at?: string | null
           created_at?: string
@@ -448,6 +458,7 @@ export type Database = {
           used: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           ring_date: string
@@ -474,6 +485,7 @@ export type Database = {
           user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string
           document_version: string
@@ -500,6 +512,7 @@ export type Database = {
           post_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           post_id: string
@@ -535,6 +548,7 @@ export type Database = {
           id: string
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           conversation_id: string
@@ -580,6 +594,7 @@ export type Database = {
           music_url: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           border_style?: string | null
           caption?: string | null
@@ -639,6 +654,7 @@ export type Database = {
           vibes: string[]
           welcome_ring_at: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string | null
@@ -698,6 +714,7 @@ export type Database = {
           token: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           claimed_at?: string | null
           claimed_by?: string | null
@@ -734,6 +751,7 @@ export type Database = {
           media_url: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           caption?: string | null
           created_at?: string
@@ -760,6 +778,7 @@ export type Database = {
           story_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           story_id: string
@@ -786,6 +805,7 @@ export type Database = {
           viewed_at: string
           viewer_id: string
         }
+        ComputedFields: never
         Insert: {
           story_id: string
           viewed_at?: string
@@ -813,6 +833,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -870,13 +891,13 @@ export type Database = {
         }
         Returns: undefined
       }
-      bump_ring_streak: { Args: never; Returns: number }
+      bump_ring_streak: { Args: Record<PropertyKey, never>; Returns: number }
       claim_ring_link: { Args: { _token: string }; Returns: string }
       complete_challenge: {
         Args: { _key: string; _post_id: string }
         Returns: undefined
       }
-      complete_tour: { Args: never; Returns: undefined }
+      complete_tour: { Args: Record<PropertyKey, never>; Returns: undefined }
       create_conversation: {
         Args: { _is_group: boolean; _member_ids: string[]; _name: string }
         Returns: string
@@ -888,7 +909,10 @@ export type Database = {
       }
       delete_conversation: { Args: { _conv: string }; Returns: undefined }
       ensure_min_heart_alarms: { Args: { _target?: number }; Returns: number }
-      gen_conversation_code: { Args: never; Returns: string }
+      gen_conversation_code: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       get_ring_link: {
         Args: { _token: string }
         Returns: {
@@ -919,7 +943,10 @@ export type Database = {
       }
       join_conversation_by_code: { Args: { _code: string }; Returns: string }
       join_conversation_by_token: { Args: { _token: string }; Returns: string }
-      mark_heart_alarms_read: { Args: never; Returns: undefined }
+      mark_heart_alarms_read: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       match_contacts: {
         Args: { _phones: string[] }
         Returns: {
@@ -931,6 +958,10 @@ export type Database = {
         }[]
       }
       normalize_phone: { Args: { _p: string }; Returns: string }
+      register_device_token: {
+        Args: { p_platform: string; p_token: string }
+        Returns: undefined
+      }
       remove_conversation_member: {
         Args: { _conv: string; _user: string }
         Returns: undefined
@@ -948,7 +979,7 @@ export type Database = {
         Args: { _local_date: string; _post_id: string }
         Returns: string
       }
-      start_welcome_ring: { Args: never; Returns: string }
+      start_welcome_ring: { Args: Record<PropertyKey, never>; Returns: string }
       update_conversation_details: {
         Args: {
           _avatar_url: string
