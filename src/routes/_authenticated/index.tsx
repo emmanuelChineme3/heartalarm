@@ -1,10 +1,10 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 
 import { Fragment } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { PostCard, type FeedPost } from "@/components/ifriend/PostCard";
-
+import { HomeHighlights } from "@/components/ifriend/HomeHighlights";
 import { StoriesTray } from "@/components/ifriend/StoriesTray";
 import { AdsterraFeedCard } from "@/components/ifriend/AdsterraFeedCard";
 import { Loader2 } from "lucide-react";
@@ -86,6 +86,7 @@ function Feed() {
   if (!data || data.length === 0) {
     return (
       <div className="space-y-4">
+        <HomeHighlights />
         <StoriesTray currentUserId={user.id} />
         <div className="rounded-3xl border border-border bg-card p-10 text-center">
           <h2 className="text-lg font-semibold">Your feed is empty</h2>
@@ -98,18 +99,7 @@ function Feed() {
   }
   return (
     <div className="space-y-6">
-      <Link
-        to="/ring"
-        className="flex flex-col items-center gap-1 rounded-3xl brand-gradient p-5 text-center shadow-lg glow"
-      >
-        <span className="text-3xl">💗</span>
-        <span className="text-base font-extrabold text-primary-foreground">
-          Tap to ring a friend
-        </span>
-        <span className="text-xs text-primary-foreground/80">
-          Send a Heart Alarm straight to someone you love
-        </span>
-      </Link>
+      <HomeHighlights />
       <StoriesTray currentUserId={user.id} />
 
 
