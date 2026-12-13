@@ -2,11 +2,14 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Heart, Download, Sparkles } from "lucide-react";
+import { Heart, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { playHeartAlarm } from "@/lib/ifriend/alarmSound";
-import { RING_LINK_STORAGE_KEY } from "@/lib/ifriend/ringFriends";
+import {
+  getOrCreateHeartlinkVisitorId,
+  savePendingHeartlink,
+} from "@/lib/ifriend/ringFriends";
 
 export const Route = createFileRoute("/r/$token")({
   component: WebRing,
@@ -43,11 +46,7 @@ function WebRing() {
   const [ringed, setRinged] = useState(false);
   const [ringError, setRingError] = useState("");
 
-  const {
-    data,
-    isLoading,
-    isError,
-  } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ["ring-link", token],
     queryFn: async (): Promise<RingLink | null> => {
       const { data, error } = await (supabase as any).rpc(
@@ -92,9 +91,14 @@ function WebRing() {
     setRingError("");
 
     try {
+      const visitorId = getOrCreateHeartlinkVisitorId();
+
       const { data: result, error } = await (supabase as any).rpc(
         "ring_heartlink",
-        { _token: token }
+        {
+          _token: token,
+          _visitor_id: visitorId,
+        }
       );
 
       if (error) throw error;
@@ -103,7 +107,6 @@ function WebRing() {
         throw new Error("Your ring could not be confirmed. Please try again.");
       }
 
-      // Show the thank-you screen only after Supabase confirms success.
       setRinged(true);
     } catch (error: any) {
       setRingError(
@@ -116,7 +119,7 @@ function WebRing() {
 
   function join() {
     try {
-      localStorage.setItem(RING_LINK_STORAGE_KEY, token);
+      savePendingHeartlink(token);
     } catch {
       // Local storage may be unavailable.
     }
