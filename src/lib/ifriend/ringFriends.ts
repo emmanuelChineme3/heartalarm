@@ -1,5 +1,5 @@
 
-import { supabase } from "@/integrations/supabase/client";t
+import { supabase } from "@/integrations/supabase/client";
 import { localDate, type RingResult } from "@/lib/ifriend/rings";
 import { isNativeApp } from "@/lib/ifriend/native";
 
@@ -12,7 +12,7 @@ export type ContactRow = DeviceContact & {
   avatarUrl: string | null;
 };
 
-export type ContactsPermissiont =
+export type ContactsPermission =
   | "granted"
   | "denied"
   | "prompt"
