@@ -1,3 +1,4 @@
+
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -11,16 +12,16 @@ export const Route = createFileRoute("/r/$token")({
   component: WebRing,
   head: () => ({
     meta: [
-      { title: "Someone sent you a Heart Alarm 💗" },
+      { title: "Someone wants you to ring them 💗" },
       {
         name: "description",
         content:
-          "Someone, somewhere has a heart for your vibe. Open your Heart Alarm and reveal who is ringing.",
+          "Tap Ring Me to send a Heart Alarm and let them know you truly care.",
       },
-      { property: "og:title", content: "Someone sent you a Heart Alarm 💗" },
+      { property: "og:title", content: "Someone wants you to ring them 💗" },
       {
         property: "og:description",
-        content: "Someone, somewhere has a heart for your vibe. Tap to reveal.",
+        content: "Ring them with Heart Alarm 💗",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -31,58 +32,98 @@ export const Route = createFileRoute("/r/$token")({
 type RingLink = {
   contact_name: string | null;
   message: string | null;
-  sender_display_name: string | null;
-  sender_username: string | null;
-  sender_avatar_url: string | null;
 };
 
 function WebRing() {
   const { token } = Route.useParams();
   const navigate = useNavigate();
-  const [revealed, setRevealed] = useState(false);
-  const [ready, setReady] = useState(false);
 
-  const { data } = useQuery({
+  const [started, setStarted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [ringed, setRinged] = useState(false);
+  const [ringError, setRingError] = useState("");
+
+  const {
+    data,
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ["ring-link", token],
     queryFn: async (): Promise<RingLink | null> => {
-      const { data } = await (supabase as any).rpc("get_ring_link", { _token: token });
-      return (data?.[0] as RingLink) ?? null;
+      const { data, error } = await (supabase as any).rpc(
+        "get_ring_link",
+        { _token: token }
+      );
+
+      if (error) throw error;
+
+      const link = Array.isArray(data) ? data[0] : data;
+      return (link as RingLink) ?? null;
     },
   });
 
-  const [started, setStarted] = useState(false);
-
-  // Browsers block sound until the visitor taps, so the ring starts on the
-  // first tap and keeps ringing until they reveal.
+  // Play the Heart Alarm while the ring request is being processed.
   useEffect(() => {
-    if (!started || revealed) return;
+    if (!started || ringed) return;
+
     let stop = playHeartAlarm(3);
+
     try {
       navigator.vibrate?.([220, 140, 160, 380, 220, 140]);
     } catch {
-      /* noop */
+      // Vibration is optional.
     }
+
     const loop = window.setInterval(() => {
       stop = playHeartAlarm(3);
     }, 4200);
-    const t = window.setTimeout(() => setReady(true), 1500);
+
     return () => {
       window.clearInterval(loop);
-      window.clearTimeout(t);
       stop();
     };
-  }, [started, revealed]);
+  }, [started, ringed]);
+
+  async function ringMe() {
+    if (sending || ringed) return;
+
+    setStarted(true);
+    setSending(true);
+    setRingError("");
+
+    try {
+      const { data: result, error } = await (supabase as any).rpc(
+        "ring_heartlink",
+        { _token: token }
+      );
+
+      if (error) throw error;
+
+      if (!result?.success || !result?.alarm_id) {
+        throw new Error("Your ring could not be confirmed. Please try again.");
+      }
+
+      // Show the thank-you screen only after Supabase confirms success.
+      setRinged(true);
+    } catch (error: any) {
+      setRingError(
+        error?.message || "Something went wrong. Please try again."
+      );
+    } finally {
+      setSending(false);
+    }
+  }
 
   function join() {
     try {
       localStorage.setItem(RING_LINK_STORAGE_KEY, token);
     } catch {
-      /* noop */
+      // Local storage may be unavailable.
     }
+
     navigate({ to: "/auth" });
   }
 
-  const sender = data?.sender_display_name ?? "Someone";
   const forName = data?.contact_name;
 
   return (
@@ -93,17 +134,6 @@ function WebRing() {
           "linear-gradient(180deg,#a7ecec 0%,#c9e9ef 30%,#ffd4e0 65%,#ffc2d4 100%)",
       }}
     >
-      {!started && (
-        <button
-          onClick={() => setStarted(true)}
-          className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-4 text-center"
-          style={{ background: "rgba(232,63,117,0.88)" }}
-        >
-          <Heart className="h-20 w-20 text-white" fill="currentColor" style={{ animation: "haBeat 1.1s ease-in-out infinite" }} />
-          <span className="text-2xl font-extrabold text-white">Your Heart Alarm is ringing</span>
-          <span className="rounded-full bg-white/95 px-8 py-4 text-base font-bold text-[#e83f75]">💗 Tap to answer</span>
-        </button>
-      )}
       <h1
         className="text-2xl font-extrabold tracking-tight text-white"
         style={{ textShadow: "0 2px 20px rgba(255,255,255,0.55)" }}
@@ -124,6 +154,7 @@ function WebRing() {
             }}
           />
         ))}
+
         <div
           className="relative flex h-[148px] w-[148px] items-center justify-center overflow-hidden rounded-full"
           style={{
@@ -134,72 +165,110 @@ function WebRing() {
             animation: "haBeat 1.1s ease-in-out infinite",
           }}
         >
-          {revealed && data?.sender_avatar_url ? (
-            <img src={data.sender_avatar_url} alt="" className="h-full w-full object-cover" />
-          ) : (
-            <Heart className="h-[68px] w-[68px] text-white" fill="currentColor" />
-          )}
+          <Heart
+            className="h-[68px] w-[68px] text-white"
+            fill="currentColor"
+          />
         </div>
       </div>
 
       <div className="w-full max-w-sm space-y-6 pb-4">
-        {!revealed ? (
+        {isLoading ? (
+          <p className="text-lg font-bold text-white">
+            Opening your Heartlink...
+          </p>
+        ) : isError || !data ? (
+          <div className="space-y-4">
+            <p className="text-xl font-extrabold text-white">
+              This Heartlink is unavailable.
+            </p>
+            <p className="text-sm text-white/85">
+              The link may be invalid or no longer available.
+            </p>
+          </div>
+        ) : ringed ? (
+          <div className="animate-in fade-in-0 slide-in-from-bottom-4 space-y-5">
+            <div>
+              <Sparkles className="mx-auto mb-3 h-10 w-10 text-white" />
+
+              <p
+                className="text-2xl font-extrabold leading-snug text-white"
+                style={{
+                  textShadow: "0 2px 16px rgba(255,255,255,0.5)",
+                }}
+              >
+                Thanks for ringing me! 💗
+              </p>
+
+              <p className="mt-3 text-base font-semibold text-white">
+                Now I know you truly care.
+              </p>
+
+              <p className="mt-3 text-sm text-white/90">
+                Your Heart Alarm has been sent successfully.
+                Join Heart Alarm and discover more ways to connect.
+              </p>
+            </div>
+
+            <Button
+              onClick={join}
+              size="lg"
+              className="w-full rounded-full bg-white/95 px-8 py-6 text-base font-bold text-[#e83f75] shadow-lg hover:bg-white"
+            >
+              💗 Join Heart Alarm
+            </Button>
+
+            <p className="text-xs text-white/80">
+              Your ring has been recorded.
+            </p>
+          </div>
+        ) : (
           <>
             <div>
               <p
                 className="text-2xl font-extrabold leading-snug text-white"
-                style={{ textShadow: "0 2px 16px rgba(255,255,255,0.5)" }}
+                style={{
+                  textShadow: "0 2px 16px rgba(255,255,255,0.5)",
+                }}
               >
-                Someone, somewhere has a heart for your vibe
+                {forName
+                  ? `If you truly care about ${forName}, ring the alarm!`
+                  : "If you truly care, ring the alarm!"}
               </p>
-              <p className="mt-3 text-sm text-white/85">
-                {forName ? `This Heart Alarm is ringing for ${forName} 💗` : "Your Heart Alarm is ringing 💗"}
-              </p>
-            </div>
-            <Button
-              onClick={() => setRevealed(true)}
-              size="lg"
-              disabled={!ready}
-              className="w-full rounded-full bg-white/95 px-8 py-6 text-base font-bold text-[#e83f75] shadow-lg transition hover:bg-white disabled:opacity-60"
-            >
-              <Sparkles className="mr-2 h-5 w-5" /> Reveal
-            </Button>
-          </>
-        ) : (
-          <div className="animate-in fade-in-0 slide-in-from-bottom-4 space-y-5">
-            <div>
-              <p
-                className="text-2xl font-extrabold leading-snug text-white"
-                style={{ textShadow: "0 2px 16px rgba(255,255,255,0.5)" }}
-              >
-                {sender} sent you a Heart Alarm
-              </p>
+
               <p className="mt-3 text-sm text-white/90">
-                {data?.message ??
-                  "They wanted you to feel this ring. Join Heart Alarm to ring them back 💗"}
+                Let them know you're thinking about them. One tap sends your
+                Heart Alarm.
               </p>
-              {data?.sender_username && (
-                <p className="mt-1 text-xs text-white/75">@{data.sender_username}</p>
-              )}
             </div>
-            <div className="flex flex-col gap-3">
-              <Button
-                onClick={join}
-                size="lg"
-                className="w-full rounded-full bg-white/95 px-8 py-6 text-base font-bold text-[#e83f75] shadow-lg hover:bg-white"
-              >
-                💗 Join Heart Alarm
-              </Button>
-              <Button
-                onClick={join}
-                size="lg"
-                variant="outline"
-                className="w-full rounded-full border-white/70 bg-white/10 px-8 py-6 text-base font-bold text-white hover:bg-white/20 hover:text-white"
-              >
-                <Download className="mr-2 h-5 w-5" /> Download the App
-              </Button>
-            </div>
-          </div>
+
+            <Button
+              onClick={ringMe}
+              size="lg"
+              disabled={sending}
+              className="w-full rounded-full bg-white/95 px-8 py-6 text-base font-bold text-[#e83f75] shadow-lg transition hover:bg-white disabled:opacity-70"
+            >
+              <Heart className="mr-2 h-5 w-5" fill="currentColor" />
+              {sending ? "Sending your ring..." : "💗 Ring Me"}
+            </Button>
+
+            {ringError && (
+              <div className="space-y-3">
+                <p className="text-sm font-semibold text-white">
+                  {ringError}
+                </p>
+
+                <Button
+                  onClick={ringMe}
+                  disabled={sending}
+                  variant="outline"
+                  className="rounded-full border-white/70 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                >
+                  Try Again
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </div>
 
