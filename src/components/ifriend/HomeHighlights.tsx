@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -22,44 +23,125 @@ const ringCategories = [
 
 export function HomeHighlights() {
   const { ringsLeft } = useRingsLeft();
-  const [selectedCategory, setSelectedCategory] = useState<string>(ringCategories[0].id);
+  const [selectedCategory, setSelectedCategory] = useState<string>(
+    ringCategories[0].id,
+  );
   const [sharing, setSharing] = useState(false);
 
   async function shareHeartlink() {
     if (sharing) return;
     setSharing(true);
+
     try {
       const link = await createRingLink(
         "",
         "Join Heart Alarm and ring me back 💗",
       );
-      if (!link) throw new Error("We couldn't create your Heartlink right now.");
+
+      if (!link) {
+        throw new Error("We couldn't create your Heartlink right now.");
+      }
 
       const text =
-        "See who truly loves you! Share your Heartlink and let your friends ring you 💕";
-      if (typeof navigator.share === "function") {
-        try {
-          await navigator.share({
-            title: "Share Your Heartlink on Stories",
-            text,
-            url: link,
-          });
-          toast.success("Heartlink shared");
-        } catch (error) {
-          if (error instanceof DOMException && error.name === "AbortError") return;
-          if (!navigator.clipboard?.writeText) throw error;
-          await navigator.clipboard.writeText(`${text} ${link}`);
-          toast.success("Heartlink copied to your clipboard");
-        }
+        "See who truly loves you! 💗 If you truly care about me, ring the alarm!";
+
+      // Create a vertical 9:16 Story image.
+      const canvas = document.createElement("canvas");
+      canvas.width = 1080;
+      canvas.height = 1920;
+
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Couldn't prepare your Story image.");
+
+      const gradient = ctx.createLinearGradient(0, 0, 1080, 1920);
+      gradient.addColorStop(0, "#172554");
+      gradient.addColorStop(0.48, "#9d174d");
+      gradient.addColorStop(1, "#e83f75");
+
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, 1080, 1920);
+
+      // Decorative hearts.
+      ctx.fillStyle = "rgba(255,255,255,0.12)";
+      ctx.font = "150px sans-serif";
+      ctx.fillText("♡", 70, 300);
+      ctx.fillText("♡", 800, 450);
+      ctx.fillText("♡", 120, 1600);
+      ctx.fillText("♡", 850, 1700);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ffffff";
+
+      ctx.font = "bold 72px sans-serif";
+      ctx.fillText("HEART ALARM", 540, 300);
+
+      ctx.font = "bold 112px sans-serif";
+      ctx.fillText("WHO TRULY", 540, 650);
+      ctx.fillText("LOVES YOU?", 540, 790);
+
+      ctx.font = "180px sans-serif";
+      ctx.fillText("💗", 540, 1050);
+
+      ctx.font = "bold 58px sans-serif";
+      ctx.fillText("If you truly care about me,", 540, 1300);
+      ctx.fillText("RING THE ALARM!", 540, 1390);
+
+      ctx.font = "42px sans-serif";
+      ctx.fillText("Tap the link and ring me 💕", 540, 1530);
+
+      ctx.font = "bold 48px sans-serif";
+      ctx.fillText("Ring Who You Love", 540, 1770);
+
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((result) => {
+          if (result) resolve(result);
+          else reject(new Error("Couldn't create your Story image."));
+        }, "image/png");
+      });
+
+      const file = new File([blob], "heart-alarm-story.png", {
+        type: "image/png",
+      });
+
+      // Share the image and Heartlink together where supported.
+      if (
+        typeof navigator.share === "function" &&
+        typeof navigator.canShare === "function" &&
+        navigator.canShare({ files: [file] })
+      ) {
+        await navigator.share({
+          title: "Heart Alarm",
+          text: `${text}\n${link}`,
+          files: [file],
+        });
+
+        toast.success("Your Heart Alarm Story is ready to share!");
+      } else if (typeof navigator.share === "function") {
+        await navigator.share({
+          title: "Heart Alarm",
+          text: `${text}\n${link}`,
+          url: link,
+        });
+
+        toast.success("Heartlink sharing opened");
       } else {
         if (!navigator.clipboard?.writeText) {
           throw new Error("Sharing isn't available on this device.");
         }
-        await navigator.clipboard.writeText(`${text} ${link}`);
+
+        await navigator.clipboard.writeText(`${text}\n${link}`);
         toast.success("Heartlink copied to your clipboard");
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Couldn't share your Heartlink");
+      if (error instanceof DOMException && error.name === "AbortError") {
+        return;
+      }
+
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Couldn't share your Heartlink",
+      );
     } finally {
       setSharing(false);
     }
@@ -72,21 +154,26 @@ export function HomeHighlights() {
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-tr from-primary/15 via-transparent to-neon-violet/20"
         />
+
         <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-full brand-gradient text-primary-foreground shadow-glow">
           <HeartPulse className="h-7 w-7 heart-pulse" />
         </div>
+
         <div className="text-center">
           <h1 className="text-xl font-extrabold leading-tight sm:text-2xl">
             Share Your <span className="brand-text">Heartlink on Stories</span>
           </h1>
+
           <p className="mt-1 text-base font-bold text-foreground sm:text-lg">
             See who truly loves you! 💕
           </p>
+
           <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-foreground/90">
-            Post your Heartlink on your WhatsApp, Snapchat, Instagram or other social media
-            stories and let your friends ring you!
+            Post your Heartlink on your WhatsApp, Snapchat, Instagram or other
+            social media stories and let your friends ring you!
           </p>
         </div>
+
         <Button
           type="button"
           size="lg"
@@ -95,7 +182,11 @@ export function HomeHighlights() {
           className="mt-4 h-auto min-h-12 w-full whitespace-normal rounded-full brand-gradient px-4 py-3 text-sm font-extrabold text-primary-foreground shadow-glow hover:opacity-95 sm:text-base"
         >
           <Share2 className="h-5 w-5 shrink-0" />
-          <span>{sharing ? "Preparing your Heartlink…" : "Share Your Heartlink on Stories"}</span>
+          <span>
+            {sharing
+              ? "Preparing your Heartlink…"
+              : "Share Your Heartlink on Stories"}
+          </span>
           {!sharing && <ArrowRight className="h-5 w-5 shrink-0" />}
         </Button>
       </article>
@@ -103,18 +194,27 @@ export function HomeHighlights() {
       <article className="relative overflow-hidden rounded-2xl border border-neon-violet/70 bg-gradient-to-br from-primary/20 via-neon-violet/25 to-card p-4 shadow-glow sm:p-5">
         <div className="flex flex-wrap items-center justify-center gap-2 text-center">
           <Heart className="h-7 w-7 fill-primary text-primary heart-pulse" />
-          <h2 className="text-xl font-extrabold brand-text sm:text-2xl">Ring Who You Love</h2>
+          <h2 className="text-xl font-extrabold brand-text sm:text-2xl">
+            Ring Who You Love
+          </h2>
         </div>
+
         <p className="mt-1 text-center text-sm text-foreground/90 sm:text-base">
           Use your 3 daily rings to ring someone special.
         </p>
+
         <p className="mt-2 text-center text-xs font-semibold text-primary">
           {ringsLeft} of {DAILY_RING_LIMIT} rings left today
         </p>
 
-        <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="Choose who to ring">
+        <div
+          className="mt-3 grid grid-cols-3 gap-2"
+          role="group"
+          aria-label="Choose who to ring"
+        >
           {ringCategories.map(({ id, label, icon: Icon, color }) => {
             const selected = selectedCategory === id;
+
             return (
               <Button
                 key={id}
@@ -123,11 +223,15 @@ export function HomeHighlights() {
                 aria-pressed={selected}
                 onClick={() => setSelectedCategory(id)}
                 className={`h-auto min-h-20 min-w-0 flex-col gap-1 rounded-xl border-border bg-background/35 px-2 py-2 text-foreground hover:bg-primary/10 ${
-                  selected ? "border-primary bg-primary/10 shadow-glow" : ""
+                  selected
+                    ? "border-primary bg-primary/10 shadow-glow"
+                    : ""
                 }`}
               >
                 <Icon className={`h-7 w-7 ${color}`} />
-                <span className="text-xs font-bold sm:text-sm">{label}</span>
+                <span className="text-xs font-bold sm:text-sm">
+                  {label}
+                </span>
               </Button>
             );
           })}
