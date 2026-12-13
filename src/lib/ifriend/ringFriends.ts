@@ -112,7 +112,7 @@ export function preloadContactsPlugin() {
 }
 
 const CACHE_KEY = "ha_contacts_cache_v1";
-let contactsCache: DeviceContact[] | I null = null;
+let contactsCache: DeviceContact[] | null = null;
 
 export function getCachedContacts(): DeviceContact[] | null {
   if (contactsCache) return contactsCache;
