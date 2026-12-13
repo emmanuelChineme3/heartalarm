@@ -80,14 +80,37 @@ function AuthedLayout() {
     supabase.rpc("has_role", { _user_id: user.id, _role: "admin" })
       .then(({ data }) => setIsAdmin(!!data));
     void flushPendingConsent(user.id);
-    // If this user joined via a shared ring link, connect them to that ring.
-    void import("@/lib/ifriend/ringFriends").then(async ({ RING_LINK_STORAGE_KEY }) => {
-      const token = window.localStorage.getItem(RING_LINK_STORAGE_KEY);
-      if (!token) return;
-      window.localStorage.removeItem(RING_LINK_STORAGE_KEY);
-      const { data } = await (supabase as any).rpc("claim_ring_link", { _token: token });
-      if (data) refetchAlarmsRef.current?.();
-    });
+    // Claim the exact anonymous Heartlink ring after signup.
+void import("@/lib/ifriend/ringFriends").then(async ({
+  RING_LINK_STORAGE_KEY,
+  HEARTLINK_VISITOR_STORAGE_KEY,
+  clearPendingHeartlink,
+}) => {
+  const token = window.localStorage.getItem(RING_LINK_STORAGE_KEY);
+  const visitorId = window.localStorage.getItem(HEARTLINK_VISITOR_STORAGE_KEY);
+
+  if (!token || !visitorId) return;
+
+  const { data, error } = await (supabase as any).rpc(
+    "claim_heartlink_ring",
+    {
+      _token: token,
+      _visitor_id: visitorId,
+    },
+  );
+
+  if (error) {
+    console.error("Heartlink ring claim failed:", error);
+    return;
+  }
+
+  if (data) {
+    clearPendingHeartlink();
+    refetchAlarmsRef.current?.();
+  }
+}).catch((error) => {
+  console.error("Heartlink claim setup failed:", error);
+});
     // Onboarding gate
     const path = window.location.pathname;
     if (path === "/onboarding" || path === "/auth") return;
