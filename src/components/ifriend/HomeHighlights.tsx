@@ -26,11 +26,44 @@ function downloadStory(blob: Blob) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = "heart-alarm-story.png";
+  anchor.download = "heartlink-story.png";
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onloadend = () => {
+      const result = reader.result;
+
+      if (typeof result !== "string") {
+        reject(new Error("Couldn't prepare the Story image."));
+        return;
+      }
+
+      resolve(result.split(",")[1]);
+    };
+
+    reader.onerror = () => reject(
+      new Error("Couldn't read the Story image.")
+    );
+
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function loadHeartlinkPoster(): Promise<Blob> {
+  const response = await fetch("/heartlink-story.png");
+
+  if (!response.ok) {
+    throw new Error("Couldn't load the Heart Alarm Story poster.");
+  }
+
+  return response.blob();
 }
 
 export function HomeHighlights() {
@@ -44,7 +77,6 @@ export function HomeHighlights() {
     if (sharing) return;
 
     setSharing(true);
-    let storyBlob: Blob | null = null;
 
     try {
       const link = await createRingLink(
@@ -57,86 +89,42 @@ export function HomeHighlights() {
       }
 
       const text =
-        "See who truly loves you! 💗 If you truly care about me, ring the alarm!";
+        "If you truly love me, ring that button! 💗\nJoin Heart Alarm and ring me back!";
 
-      const shareText = `${text}\n${link}`;
+      const storyBlob = await loadHeartlinkPoster();
 
-      // Android: use Capacitor Share without calling Filesystem.
       if (isNativeApp()) {
-        const { Share } = await import("@capacitor/share");
+        const [{ Filesystem, Directory }, { Share }] = await Promise.all([
+          import("@capacitor/filesystem"),
+          import("@capacitor/share"),
+        ]);
+
+        const base64Data = await blobToBase64(storyBlob);
+
+        const { uri } = await Filesystem.writeFile({
+          path: `heartlink-story-${Date.now()}.png`,
+          data: base64Data,
+          directory: Directory.Cache,
+          recursive: true,
+        });
 
         await Share.share({
           title: "Heart Alarm",
-          text: shareText,
+          text: `${text}\n${link}`,
           url: link,
-          dialogTitle: "Share your Heartlink",
+          files: [uri],
+          dialogTitle: "Share your Heartlink Story",
         });
 
-        toast.success("Your Heartlink is ready to share!");
+        toast.success("Your Heart Alarm poster is ready to share!");
         return;
       }
 
-      // Create a vertical 9:16 Story image for browser sharing.
-      const canvas = document.createElement("canvas");
-      canvas.width = 1080;
-      canvas.height = 1920;
-
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        throw new Error("Couldn't prepare your Story image.");
-      }
-
-      const gradient = ctx.createLinearGradient(0, 0, 1080, 1920);
-      gradient.addColorStop(0, "#172554");
-      gradient.addColorStop(0.48, "#9d174d");
-      gradient.addColorStop(1, "#e83f75");
-
-      ctx.fillStyle = gradient;
-      ctx.fillRect(0, 0, 1080, 1920);
-
-      ctx.fillStyle = "rgba(255,255,255,0.12)";
-      ctx.font = "150px sans-serif";
-      ctx.fillText("♡", 70, 300);
-      ctx.fillText("♡", 800, 450);
-      ctx.fillText("♡", 120, 1600);
-      ctx.fillText("♡", 850, 1700);
-
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#ffffff";
-
-      ctx.font = "bold 72px sans-serif";
-      ctx.fillText("HEART ALARM", 540, 300);
-
-      ctx.font = "bold 112px sans-serif";
-      ctx.fillText("WHO TRULY", 540, 650);
-      ctx.fillText("LOVES YOU?", 540, 790);
-
-      ctx.font = "180px sans-serif";
-      ctx.fillText("💗", 540, 1050);
-
-      ctx.font = "bold 58px sans-serif";
-      ctx.fillText("If you truly care about me,", 540, 1300);
-      ctx.fillText("RING THE ALARM!", 540, 1390);
-
-      ctx.font = "42px sans-serif";
-      ctx.fillText("Tap the link and ring me 💕", 540, 1530);
-
-      ctx.font = "bold 48px sans-serif";
-      ctx.fillText("Ring Who You Love", 540, 1770);
-
-      storyBlob = await new Promise<Blob>((resolve, reject) => {
-        canvas.toBlob((result) => {
-          if (result) {
-            resolve(result);
-          } else {
-            reject(new Error("Couldn't create your Story image."));
-          }
-        }, "image/png");
-      });
-
-      const file = new File([storyBlob], "heart-alarm-story.png", {
-        type: "image/png",
-      });
+      const file = new File(
+        [storyBlob],
+        "heartlink-story.png",
+        { type: "image/png" },
+      );
 
       if (
         typeof navigator.share === "function" &&
@@ -145,31 +133,27 @@ export function HomeHighlights() {
       ) {
         await navigator.share({
           title: "Heart Alarm",
-          text: shareText,
+          text: `${text}\n${link}`,
           files: [file],
         });
 
-        toast.success("Your Heart Alarm Story is ready to share!");
+        toast.success("Your Heartlink Story is ready to share!");
       } else if (typeof navigator.share === "function") {
+        downloadStory(storyBlob);
+
         await navigator.share({
           title: "Heart Alarm",
-          text: shareText,
+          text: `${text}\n${link}`,
           url: link,
         });
 
-        toast.success("Heartlink sharing opened!");
+        toast.success("Your poster was downloaded and your Heartlink was shared!");
       } else {
         downloadStory(storyBlob);
-        toast.info("Story image downloaded. Share it from your gallery.");
+        toast.info("Your Story poster was downloaded. Share it from your gallery.");
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
-        return;
-      }
-
-      if (!isNativeApp() && storyBlob) {
-        downloadStory(storyBlob);
-        toast.info("Sharing didn't open, so your Story image was downloaded.");
         return;
       }
 
