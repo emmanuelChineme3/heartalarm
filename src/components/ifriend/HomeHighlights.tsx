@@ -22,17 +22,6 @@ const ringCategories = [
   { id: "family", label: "Family", icon: House, color: "text-neon-violet" },
 ] as const;
 
-async function blobToBase64(blob: Blob): Promise<string> {
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  let binary = "";
-
-  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
-  }
-
-  return btoa(binary);
-}
-
 function downloadStory(blob: Blob) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
@@ -53,6 +42,7 @@ export function HomeHighlights() {
 
   async function shareHeartlink() {
     if (sharing) return;
+
     setSharing(true);
     let storyBlob: Blob | null = null;
 
@@ -69,13 +59,32 @@ export function HomeHighlights() {
       const text =
         "See who truly loves you! 💗 If you truly care about me, ring the alarm!";
 
-      // Create a vertical 9:16 Story image.
+      const shareText = `${text}\n${link}`;
+
+      // Android: use Capacitor Share without calling Filesystem.
+      if (isNativeApp()) {
+        const { Share } = await import("@capacitor/share");
+
+        await Share.share({
+          title: "Heart Alarm",
+          text: shareText,
+          url: link,
+          dialogTitle: "Share your Heartlink",
+        });
+
+        toast.success("Your Heartlink is ready to share!");
+        return;
+      }
+
+      // Create a vertical 9:16 Story image for browser sharing.
       const canvas = document.createElement("canvas");
       canvas.width = 1080;
       canvas.height = 1920;
 
       const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("Couldn't prepare your Story image.");
+      if (!ctx) {
+        throw new Error("Couldn't prepare your Story image.");
+      }
 
       const gradient = ctx.createLinearGradient(0, 0, 1080, 1920);
       gradient.addColorStop(0, "#172554");
@@ -85,7 +94,6 @@ export function HomeHighlights() {
       ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, 1080, 1920);
 
-      // Decorative hearts.
       ctx.fillStyle = "rgba(255,255,255,0.12)";
       ctx.font = "150px sans-serif";
       ctx.fillText("♡", 70, 300);
@@ -118,37 +126,19 @@ export function HomeHighlights() {
 
       storyBlob = await new Promise<Blob>((resolve, reject) => {
         canvas.toBlob((result) => {
-          if (result) resolve(result);
-          else reject(new Error("Couldn't create your Story image."));
+          if (result) {
+            resolve(result);
+          } else {
+            reject(new Error("Couldn't create your Story image."));
+          }
         }, "image/png");
       });
 
       const file = new File([storyBlob], "heart-alarm-story.png", {
         type: "image/png",
       });
-      const shareText = `${text}\n${link}`;
 
-      if (isNativeApp()) {
-        const [{ Directory, Filesystem }, { Share }] = await Promise.all([
-          import("@capacitor/filesystem"),
-          import("@capacitor/share"),
-        ]);
-        const { uri } = await Filesystem.writeFile({
-          path: `heart-alarm-story-${Date.now()}.png`,
-          data: await blobToBase64(storyBlob),
-          directory: Directory.Cache,
-        });
-
-        await Share.share({
-          title: "Heart Alarm",
-          text: shareText,
-          url: link,
-          files: [uri],
-          dialogTitle: "Share your Heartlink",
-        });
-
-        toast.success("Your Heart Alarm Story is ready to share!");
-      } else if (
+      if (
         typeof navigator.share === "function" &&
         typeof navigator.canShare === "function" &&
         navigator.canShare({ files: [file] })
@@ -167,7 +157,7 @@ export function HomeHighlights() {
           url: link,
         });
 
-        toast.success("Heartlink sharing opened");
+        toast.success("Heartlink sharing opened!");
       } else {
         downloadStory(storyBlob);
         toast.info("Story image downloaded. Share it from your gallery.");
