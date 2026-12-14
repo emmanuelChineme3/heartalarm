@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createRingLink } from "@/lib/ifriend/ringFriends";
+import { isNativeApp } from "@/lib/ifriend/native";
 import { DAILY_RING_LIMIT, useRingsLeft } from "@/lib/ifriend/rings";
 
 const ringCategories = [
@@ -20,6 +21,28 @@ const ringCategories = [
   { id: "friend", label: "Friend", icon: UsersRound, color: "text-neon-cyan" },
   { id: "family", label: "Family", icon: House, color: "text-neon-violet" },
 ] as const;
+
+async function blobToBase64(blob: Blob): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = "";
+
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+
+  return btoa(binary);
+}
+
+function downloadStory(blob: Blob) {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "heart-alarm-story.png";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
 
 export function HomeHighlights() {
   const { ringsLeft } = useRingsLeft();
@@ -31,6 +54,7 @@ export function HomeHighlights() {
   async function shareHeartlink() {
     if (sharing) return;
     setSharing(true);
+    let storyBlob: Blob | null = null;
 
     try {
       const link = await createRingLink(
@@ -92,26 +116,46 @@ export function HomeHighlights() {
       ctx.font = "bold 48px sans-serif";
       ctx.fillText("Ring Who You Love", 540, 1770);
 
-      const blob = await new Promise<Blob>((resolve, reject) => {
+      storyBlob = await new Promise<Blob>((resolve, reject) => {
         canvas.toBlob((result) => {
           if (result) resolve(result);
           else reject(new Error("Couldn't create your Story image."));
         }, "image/png");
       });
 
-      const file = new File([blob], "heart-alarm-story.png", {
+      const file = new File([storyBlob], "heart-alarm-story.png", {
         type: "image/png",
       });
+      const shareText = `${text}\n${link}`;
 
-      // Share the image and Heartlink together where supported.
-      if (
+      if (isNativeApp()) {
+        const [{ Directory, Filesystem }, { Share }] = await Promise.all([
+          import("@capacitor/filesystem"),
+          import("@capacitor/share"),
+        ]);
+        const { uri } = await Filesystem.writeFile({
+          path: `heart-alarm-story-${Date.now()}.png`,
+          data: await blobToBase64(storyBlob),
+          directory: Directory.Cache,
+        });
+
+        await Share.share({
+          title: "Heart Alarm",
+          text: shareText,
+          url: link,
+          files: [uri],
+          dialogTitle: "Share your Heartlink",
+        });
+
+        toast.success("Your Heart Alarm Story is ready to share!");
+      } else if (
         typeof navigator.share === "function" &&
         typeof navigator.canShare === "function" &&
         navigator.canShare({ files: [file] })
       ) {
         await navigator.share({
           title: "Heart Alarm",
-          text: `${text}\n${link}`,
+          text: shareText,
           files: [file],
         });
 
@@ -119,21 +163,23 @@ export function HomeHighlights() {
       } else if (typeof navigator.share === "function") {
         await navigator.share({
           title: "Heart Alarm",
-          text: `${text}\n${link}`,
+          text: shareText,
           url: link,
         });
 
         toast.success("Heartlink sharing opened");
       } else {
-        if (!navigator.clipboard?.writeText) {
-          throw new Error("Sharing isn't available on this device.");
-        }
-
-        await navigator.clipboard.writeText(`${text}\n${link}`);
-        toast.success("Heartlink copied to your clipboard");
+        downloadStory(storyBlob);
+        toast.info("Story image downloaded. Share it from your gallery.");
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
+        return;
+      }
+
+      if (!isNativeApp() && storyBlob) {
+        downloadStory(storyBlob);
+        toast.info("Sharing didn't open, so your Story image was downloaded.");
         return;
       }
 
