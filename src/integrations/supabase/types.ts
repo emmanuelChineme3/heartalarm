@@ -475,6 +475,49 @@ export type Database = {
         }
         Relationships: []
       }
+      heartlink_ring_events: {
+        Row: {
+          alarm_id: string
+          claimed_by: string | null
+          created_at: string
+          id: string
+          ring_link_id: string
+          visitor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          alarm_id: string
+          claimed_by?: string | null
+          created_at?: string
+          id?: string
+          ring_link_id: string
+          visitor_id: string
+        }
+        Update: {
+          alarm_id?: string
+          claimed_by?: string | null
+          created_at?: string
+          id?: string
+          ring_link_id?: string
+          visitor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "heartlink_ring_events_alarm_id_fkey"
+            columns: ["alarm_id"]
+            isOneToOne: false
+            referencedRelation: "heart_alarms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "heartlink_ring_events_ring_link_id_fkey"
+            columns: ["ring_link_id"]
+            isOneToOne: false
+            referencedRelation: "ring_links"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       legal_consents: {
         Row: {
           accepted_at: string
@@ -892,6 +935,10 @@ export type Database = {
         Returns: undefined
       }
       bump_ring_streak: { Args: Record<PropertyKey, never>; Returns: number }
+      claim_heartlink_ring: {
+        Args: { _token: string; _visitor_id: string }
+        Returns: string
+      }
       claim_ring_link: { Args: { _token: string }; Returns: string }
       complete_challenge: {
         Args: { _key: string; _post_id: string }
@@ -969,6 +1016,10 @@ export type Database = {
       reveal_heart_alarm: {
         Args: { _alarm_id: string; _post_id: string }
         Returns: string
+      }
+      ring_heartlink: {
+        Args: { _token: string; _visitor_id: string }
+        Returns: Json
       }
       ring_user: {
         Args: { _local_date: string; _receiver: string }
