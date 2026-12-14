@@ -57,7 +57,7 @@ function blobToBase64(blob: Blob): Promise<string> {
 }
 
 async function loadHeartlinkPoster(): Promise<Blob> {
- const response = await fetch("/heartlink-story-1.png"); I 
+ const response = await fetch("/heartlink-story-1.png");
 
   if (!response.ok) {
     throw new Error("Couldn't load the Heart Alarm Story poster.");
