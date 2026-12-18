@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createRingLink } from "@/lib/ifriend/ringFriends";
-import { isNativeApp } from "@/lib/ifriend/native";
 import { DAILY_RING_LIMIT, useRingsLeft } from "@/lib/ifriend/rings";
 
 const ringCategories = [
@@ -33,31 +32,8 @@ function downloadStory(blob: Blob) {
   window.setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
-function blobToBase64(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-
-    reader.onloadend = () => {
-      const result = reader.result;
-
-      if (typeof result !== "string") {
-        reject(new Error("Couldn't prepare the Story image."));
-        return;
-      }
-
-      resolve(result.split(",")[1]);
-    };
-
-    reader.onerror = () => reject(
-      new Error("Couldn't read the Story image.")
-    );
-
-    reader.readAsDataURL(blob);
-  });
-}
-
 async function loadHeartlinkPoster(): Promise<Blob> {
- const response = await fetch("/heartlink-story-1.png");
+  const response = await fetch("/heartlink-story-1.png");
 
   if (!response.ok) {
     throw new Error("Couldn't load the Heart Alarm Story poster.");
@@ -79,79 +55,55 @@ export function HomeHighlights() {
     setSharing(true);
 
     try {
-      const link = await createRingLink(
-        "",
-        "Join Heart Alarm and ring me back 💗",
-      );
+      // Create a Heartlink without an additional promotional message.
+      const link = await createRingLink("", "");
 
       if (!link) {
         throw new Error("We couldn't create your Heartlink right now.");
       }
 
-      const text =
-        "If you truly love me, ring that button! 💗\nJoin Heart Alarm and ring me back!";
-
       const storyBlob = await loadHeartlinkPoster();
 
-      if (isNativeApp()) {
-        const [{ Filesystem, Directory }, { Share }] = await Promise.all([
-          import("@capacitor/filesystem"),
-          import("@capacitor/share"),
-        ]);
-
-        const base64Data = await blobToBase64(storyBlob);
-
-        const { uri } = await Filesystem.writeFile({
-          path: `heartlink-story-${Date.now()}.png`,
-          data: base64Data,
-          directory: Directory.Cache,
-          recursive: true,
-        });
-
-        await Share.share({
-          title: "Heart Alarm",
-          text: `${text}\n${link}`,
-          url: link,
-          files: [uri],
-          dialogTitle: "Share your Heartlink Story",
-        });
-
-        toast.success("Your Heart Alarm poster is ready to share!");
-        return;
-      }
-
-      const file = new File(
-        [storyBlob],
-        "heartlink-story.png",
-        { type: "image/png" },
-      );
-
+      // Share the poster and ONLY the Heartlink URL.
       if (
         typeof navigator.share === "function" &&
         typeof navigator.canShare === "function" &&
-        navigator.canShare({ files: [file] })
+        typeof File !== "undefined"
       ) {
-        await navigator.share({
-          title: "Heart Alarm",
-          text: `${text}\n${link}`,
-          files: [file],
-        });
+        const file = new File(
+          [storyBlob],
+          "heartlink-story.png",
+          { type: "image/png" },
+        );
 
-        toast.success("Your Heartlink Story is ready to share!");
-      } else if (typeof navigator.share === "function") {
-        downloadStory(storyBlob);
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: "Heart Alarm",
+            text: link,
+            files: [file],
+          });
 
-        await navigator.share({
-          title: "Heart Alarm",
-          text: `${text}\n${link}`,
-          url: link,
-        });
-
-        toast.success("Your poster was downloaded and your Heartlink was shared!");
-      } else {
-        downloadStory(storyBlob);
-        toast.info("Your Story poster was downloaded. Share it from your gallery.");
+          toast.success("Your Heartlink Story is ready to share!");
+          return;
+        }
       }
+
+      // Fallback: download poster and share ONLY the URL.
+      downloadStory(storyBlob);
+
+      if (typeof navigator.share === "function") {
+        await navigator.share({
+          title: "Heart Alarm",
+          text: link,
+        });
+
+        toast.success("Your poster was downloaded and Heartlink shared!");
+        return;
+      }
+
+      toast.info(
+        "Your poster was downloaded. Open your gallery to share it.",
+      );
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
         return;
