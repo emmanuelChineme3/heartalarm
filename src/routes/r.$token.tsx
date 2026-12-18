@@ -1,4 +1,4 @@
-
+import { notifyHeartlinkRing } from "@/lib/ifriend/heartlink-push.functions";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
