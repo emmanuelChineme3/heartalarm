@@ -104,10 +104,22 @@ function WebRing() {
       if (error) throw error;
 
       if (!result?.success || !result?.alarm_id) {
-        throw new Error("Your ring could not be confirmed. Please try again.");
-      }
+  throw new Error("Your ring could not be confirmed. Please try again.");
+}
 
-      setRinged(true);
+try {
+  await notifyHeartlinkRing({
+    data: {
+      token,
+      visitorId,
+      alarmId: result.alarm_id,
+    },
+  });
+} catch (pushError) {
+  console.error("Heartlink push notification failed:", pushError);
+}
+
+setRinged(true);
     } catch (error: any) {
       setRingError(
         error?.message || "Something went wrong. Please try again."
