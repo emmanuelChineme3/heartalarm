@@ -1,4 +1,4 @@
-import { createFileRoute, redirect, Link } from "@tanstack/react-router";
+import { createFileRoute, redirect, Link, Outlet, useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,17 @@ type Row = {
 };
 
 function AdminPage() {
+  const location = useLocation();
+  const isChild = location.pathname !== "/admin" && location.pathname !== "/admin/";
+
+  if (isChild) {
+    return <Outlet />;
+  }
+
+  return <AdminUserList />;
+}
+
+function AdminUserList() {
   const [rows, setRows] = useState<Row[]>([]);
   const [q, setQ] = useState("");
   const [loading, setLoading] = useState(true);
