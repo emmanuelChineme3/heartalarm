@@ -1,25 +1,23 @@
-
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import {
-  ArrowRight,
   BellRing,
+  ChevronRight,
   Heart,
   HeartPulse,
   House,
-  Share2,
   UsersRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createRingLink } from "@/lib/ifriend/ringFriends";
 import { isNativeApp } from "@/lib/ifriend/native";
-import { DAILY_RING_LIMIT, useRingsLeft } from "@/lib/ifriend/rings";
+import { useRingsLeft } from "@/lib/ifriend/rings";
 
 const ringCategories = [
-  { id: "love", label: "Love", icon: Heart, color: "text-primary" },
-  { id: "friend", label: "Friend", icon: UsersRound, color: "text-neon-cyan" },
-  { id: "family", label: "Family", icon: House, color: "text-neon-violet" },
+  { id: "love", num: "1", label: "Love", icon: Heart, color: "text-primary" },
+  { id: "friend", num: "2", label: "Friend", icon: UsersRound, color: "text-neon-cyan" },
+  { id: "family", num: "3", label: "Family", icon: House, color: "text-neon-violet" },
 ] as const;
 
 function blobToBase64(blob: Blob): Promise<string> {
@@ -147,105 +145,104 @@ export function HomeHighlights() {
   }
 
   return (
-    <section className="space-y-4" aria-label="Heart Alarm actions">
-      <article className="relative isolate overflow-hidden rounded-2xl border border-primary/70 bg-gradient-to-br from-primary/25 via-neon-violet/20 to-card p-4 shadow-glow sm:p-5">
+    <section className="space-y-3" aria-label="Heart Alarm actions">
+      {/* 1. Share Heartlink on Stories Card */}
+      <article className="relative isolate overflow-hidden rounded-3xl border border-primary/70 bg-gradient-to-br from-primary/25 via-card/90 to-card p-3.5 shadow-glow sm:p-4 text-center">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-tr from-primary/15 via-transparent to-neon-violet/20"
         />
 
-        <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-full brand-gradient text-primary-foreground shadow-glow">
-          <HeartPulse className="h-7 w-7 heart-pulse" />
+        <div className="mx-auto mb-1.5 flex h-10 w-10 items-center justify-center rounded-full brand-gradient text-primary-foreground shadow-glow border border-white/20">
+          <HeartPulse className="h-5 w-5 heart-pulse" />
         </div>
 
-        <div className="text-center">
-          <h1 className="text-xl font-extrabold leading-tight sm:text-2xl">
-            Share Your <span className="brand-text">Heartlink on Stories</span>
-          </h1>
+        <h1 className="text-base font-extrabold leading-tight sm:text-lg">
+          Share Your <span className="brand-text">Heartlink on Stories</span>
+        </h1>
 
-          <p className="mt-1 text-base font-bold text-foreground sm:text-lg">
-            See who truly loves you! 💕
-          </p>
-
-          <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-foreground/90">
-            Post your Heartlink on your WhatsApp, Snapchat, Instagram or other
-            social media stories and let your friends ring you!
-          </p>
-        </div>
+        <p className="mt-0.5 text-xs font-bold text-foreground sm:text-sm">
+          See who truly loves you! 💕
+        </p>
 
         <Button
           type="button"
-          size="lg"
           disabled={sharing}
           onClick={shareHeartlink}
-          className="mt-4 h-auto min-h-12 w-full whitespace-normal rounded-full brand-gradient px-4 py-3 text-sm font-extrabold text-primary-foreground shadow-glow hover:opacity-95 sm:text-base"
+          className="mt-2.5 h-11 w-full rounded-full brand-gradient px-4 text-sm font-extrabold text-primary-foreground shadow-glow hover:opacity-95 flex items-center justify-between"
         >
-          <Share2 className="h-5 w-5 shrink-0" />
-          <span>
-            {sharing
-              ? "Preparing your Heartlink…"
-              : "Share Your Heartlink on Stories"}
+          <span className="flex items-center gap-2">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-dashed border-white/90 text-xs font-bold leading-none">
+              +
+            </span>
+            <span>
+              {sharing ? "Preparing your Heartlink…" : "Post to Stories"}
+            </span>
           </span>
-          {!sharing && <ArrowRight className="h-5 w-5 shrink-0" />}
+          <ChevronRight className="h-5 w-5 shrink-0 opacity-90" />
         </Button>
+
+        <p className="mt-1.5 text-[11px] font-medium text-muted-foreground sm:text-xs">
+          Share on Snapchat, WhatsApp or Instagram
+        </p>
       </article>
 
-      <article className="relative overflow-hidden rounded-2xl border border-neon-violet/70 bg-gradient-to-br from-primary/20 via-neon-violet/25 to-card p-4 shadow-glow sm:p-5">
-        <div className="flex flex-wrap items-center justify-center gap-2 text-center">
-          <Heart className="h-7 w-7 fill-primary text-primary heart-pulse" />
-          <h2 className="text-xl font-extrabold brand-text sm:text-2xl">
+      {/* 2. Ring Who You Love Card */}
+      <article className="relative overflow-hidden rounded-3xl border border-neon-violet/70 bg-gradient-to-br from-neon-violet/20 via-card/90 to-card p-3.5 shadow-glow sm:p-4">
+        <div className="flex items-center justify-center gap-1.5 text-center">
+          <Heart className="h-5 w-5 fill-primary text-primary heart-pulse" />
+          <h2 className="text-base font-extrabold brand-text sm:text-lg">
             Ring Who You Love
           </h2>
         </div>
 
-        <p className="mt-1 text-center text-sm text-foreground/90 sm:text-base">
+        <p className="mt-0.5 text-center text-xs text-foreground/80">
           Use your 3 daily rings to ring someone special.
         </p>
 
-        <p className="mt-2 text-center text-xs font-semibold text-primary">
-          {ringsLeft} of {DAILY_RING_LIMIT} rings left today
-        </p>
-
         <div
-          className="mt-3 grid grid-cols-3 gap-2"
+          className="mt-2.5 grid grid-cols-3 gap-2"
           role="group"
           aria-label="Choose who to ring"
         >
-          {ringCategories.map(({ id, label, icon: Icon, color }) => {
+          {ringCategories.map(({ id, num, label, icon: Icon, color }) => {
             const selected = selectedCategory === id;
 
             return (
-              <Button
+              <button
                 key={id}
                 type="button"
-                variant="outline"
                 aria-pressed={selected}
                 onClick={() => setSelectedCategory(id)}
-                className={`h-auto min-h-20 min-w-0 flex-col gap-1 rounded-xl border-border bg-background/35 px-2 py-2 text-foreground hover:bg-primary/10 ${
+                className={`flex flex-col items-center justify-center rounded-2xl border px-2 py-2 transition-all ${
                   selected
-                    ? "border-primary bg-primary/10 shadow-glow"
-                    : ""
+                    ? "border-primary/80 bg-primary/20 shadow-glow"
+                    : "border-border/70 bg-background/40 hover:bg-background/70"
                 }`}
               >
-                <Icon className={`h-7 w-7 ${color}`} />
-                <span className="text-xs font-bold sm:text-sm">
+                <Icon className={`h-5 w-5 ${color}`} />
+                <span className="mt-1 text-sm font-extrabold text-foreground">
+                  {num}
+                </span>
+                <span className="text-[11px] font-semibold text-muted-foreground">
                   {label}
                 </span>
-              </Button>
+              </button>
             );
           })}
         </div>
 
         <Button
           asChild
-          size="lg"
           disabled={ringsLeft <= 0}
-          className="mt-3 h-auto min-h-12 w-full rounded-full brand-gradient px-4 py-3 text-base font-extrabold text-primary-foreground shadow-glow hover:opacity-95"
+          className="mt-2.5 h-11 w-full rounded-full brand-gradient px-4 text-sm font-extrabold text-primary-foreground shadow-glow hover:opacity-95 flex items-center justify-between"
         >
           <Link to="/ring" aria-label="Ring someone from your contacts">
-            <BellRing className="h-5 w-5" />
-            <span>+ Ring Someone</span>
-            <ArrowRight className="h-5 w-5" />
+            <span className="flex items-center gap-2">
+              <BellRing className="h-4 w-4 shrink-0" />
+              <span>+ Ring Someone</span>
+            </span>
+            <ChevronRight className="h-5 w-5 shrink-0 opacity-90" />
           </Link>
         </Button>
       </article>
